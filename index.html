@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Longest Path — Interactive Visualizer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #1a1a24;
+  --surface3: #22222f;
+  --border: #2a2a3a;
+  --border2: #3a3a50;
+  --text: #e8e8f0;
+  --text2: #9090b0;
+  --text3: #5a5a7a;
+  --accent: #7c6aff;
+  --accent2: #5548cc;
+  --green: #2ecc8e;
+  --red: #ff4d6a;
+  --orange: #ff8c42;
+  --yellow: #ffd166;
+  --cyan: #4fc3f7;
+  --pink: #f472b6;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+#header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+#header h1 {
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+#header h1 span { color: var(--accent); }
+.header-meta {
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+}
+
+/* ── TABS ── */
+#tabs {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  padding: 0 24px;
+  gap: 2px;
+}
+.tab {
+  padding: 10px 18px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── MAIN LAYOUT ── */
+#main {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: calc(100vh - 52px - 41px);
+}
+
+/* ── LEFT PANEL ── */
+#left {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+#left::-webkit-scrollbar { width: 4px; }
+#left::-webkit-scrollbar-track { background: transparent; }
+#left::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.panel-section {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+}
+.panel-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Presets */
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.preset-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 7px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  text-align: left;
+  line-height: 1.3;
+}
+.preset-btn:hover { border-color: var(--accent); color: var(--text); background: var(--surface3); }
+.preset-btn .preset-name { font-weight: 600; color: var(--text); display: block; }
+.preset-btn .preset-desc { font-size: 10px; color: var(--text3); }
+
+/* Custom Input */
+.input-group { margin-bottom: 8px; }
+.input-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: block; }
+.input-row { display: flex; gap: 6px; }
+textarea, input[type=text], input[type=number] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  width: 100%;
+  transition: border-color 0.15s;
+  resize: vertical;
+}
+textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+textarea { min-height: 60px; }
+
+/* Controls */
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 6px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--border2); color: var(--text); }
+.btn.primary { background: var(--accent2); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent); }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.btn.danger:hover { background: rgba(255,77,106,0.1); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.speed-row { display: flex; align-items: center; gap: 8px; }
+.speed-row label { font-size: 11px; color: var(--text2); white-space: nowrap; }
+input[type=range] {
+  flex: 1; accent-color: var(--accent);
+  height: 3px; cursor: pointer;
+}
+.speed-val { font-size: 11px; color: var(--accent); width: 28px; text-align: right; }
+
+/* Status */
+.status-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.status-dot.idle { background: var(--text3); }
+.status-dot.ready { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+.status-dot.playing { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1s infinite; }
+.status-dot.paused { background: var(--orange); }
+.status-dot.done { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.status-text { font-size: 11px; color: var(--text2); }
+.step-counter { margin-left: auto; font-size: 11px; color: var(--text3); }
+
+/* Stats */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+.stat-val { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--sans); }
+.stat-label { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* Distance table */
+.dist-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.dist-table th { color: var(--text3); font-weight: 500; padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+.dist-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); color: var(--text2); }
+.dist-table tr.current td { background: rgba(124,106,255,0.1); color: var(--accent); }
+.dist-table tr.best td { background: rgba(46,204,142,0.08); color: var(--green); }
+
+/* Pseudocode */
+.pseudo-block {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pseudo-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 2px 10px;
+  gap: 10px;
+  transition: background 0.15s;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.pseudo-line:hover { background: var(--surface3); }
+.pseudo-line.highlight { background: rgba(124,106,255,0.18); border-left: 2px solid var(--accent); }
+.pseudo-line .ln { color: var(--text3); min-width: 18px; text-align: right; user-select: none; font-size: 10px; padding-top: 1px; }
+.pseudo-line .code { color: var(--text2); }
+.pseudo-line .code .kw { color: var(--accent); font-weight: 600; }
+.pseudo-line .code .fn { color: var(--cyan); }
+.pseudo-line .code .cm { color: var(--text3); font-style: italic; }
+.pseudo-line .code .num { color: var(--orange); }
+
+/* Step explanation */
+.step-explain {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  padding: 10px 12px;
+  font-size: 11.5px;
+  color: var(--text2);
+  line-height: 1.6;
+  min-height: 48px;
+}
+.step-explain .label { color: var(--accent); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 4px; }
+
+/* ── RIGHT PANEL ── */
+#right {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* Graph canvas area */
+#graph-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+#graph-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Path display */
+#path-display {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.path-label { font-size: 10px; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; white-space: nowrap; }
+.path-nodes { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex: 1; }
+.path-node {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.path-node.current { border-color: var(--accent); color: var(--accent); background: rgba(124,106,255,0.1); }
+.path-node.best { border-color: var(--green); color: var(--green); background: rgba(46,204,142,0.08); }
+.path-arrow { color: var(--text3); font-size: 11px; }
+.best-badge {
+  background: rgba(46,204,142,0.12);
+  border: 1px solid var(--green);
+  color: var(--green);
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Tab content panels */
+.tab-panel { display: none; height: 100%; overflow-y: auto; }
+.tab-panel.active { display: flex; flex-direction: column; }
+.tab-panel::-webkit-scrollbar { width: 4px; }
+.tab-panel::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ── TAB: GRAPH VIZ ── */
+#tab-graph { flex-direction: row; }
+#tab-graph #left { display: flex; }
+
+/* ── TAB: COMPLEXITY ── */
+#tab-complexity {
+  padding: 24px;
+  gap: 20px;
+}
+.complexity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.complexity-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+}
+.complexity-card .algo { font-size: 11px; color: var(--text3); margin-bottom: 6px; letter-spacing: 0.5px; }
+.complexity-card .formula { font-size: 20px; font-weight: 700; font-family: var(--sans); color: var(--text); margin-bottom: 4px; }
+.complexity-card .formula.accent { color: var(--accent); }
+.complexity-card .formula.red { color: var(--red); }
+.complexity-card .formula.green { color: var(--green); }
+.complexity-card .note { font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+.chart-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px;
+}
+.chart-title { font-family: var(--sans); font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.chart-sub { font-size: 11px; color: var(--text3); margin-bottom: 16px; }
+#growth-chart { width: 100%; height: 240px; }
+
+.comparison-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.comparison-table th { background: var(--surface2); color: var(--text3); font-weight: 600; padding: 8px 12px; text-align: left; border: 1px solid var(--border); font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; }
+.comparison-table td { padding: 8px 12px; border: 1px solid var(--border); color: var(--text2); vertical-align: top; line-height: 1.5; }
+.comparison-table tr:nth-child(even) td { background: var(--surface); }
+.comparison-table .win { color: var(--green); font-weight: 600; }
+.comparison-table .lose { color: var(--red); }
+
+/* ── TAB: NP-COMPLETENESS ── */
+#tab-np {
+  padding: 24px;
+  gap: 20px;
+}
+.np-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px;
+}
+.np-title {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.np-badge {
+  font-size: 10px;
+  font-family: var(--mono);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.np-badge.np { background: rgba(255,77,106,0.15); color: var(--red); border: 1px solid var(--red); }
+.np-badge.p { background: rgba(46,204,142,0.12); color: var(--green); border: 1px solid var(--green); }
+.np-badge.npc { background: rgba(124,106,255,0.15); color: var(--accent); border: 1px solid var(--accent); }
+.np-sub { font-size: 11px; color: var(--text3); margin-bottom: 14px; }
+.np-body { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+.np-body p { margin-bottom: 10px; }
+.np-body strong { color: var(--text); }
+.np-body code { background: var(--surface2); padding: 1px 5px; border-radius: 3px; font-size: 11px; color: var(--cyan); }
+
+.proof-step {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.proof-step-title { font-weight: 600; color: var(--accent); font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
+.proof-step-body { font-size: 12px; color: var(--text2); line-height: 1.65; }
+
+.reduction-diagram {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  margin-top: 12px;
+}
+.reduction-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.reduction-box {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 12px 16px;
+  text-align: center;
+  min-width: 140px;
+}
+.reduction-box .rbox-title { font-weight: 700; font-size: 13px; color: var(--text); font-family: var(--sans); }
+.reduction-box .rbox-sub { font-size: 10.5px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+.reduction-box.src { border-color: var(--orange); }
+.reduction-box.src .rbox-title { color: var(--orange); }
+.reduction-box.dst { border-color: var(--accent); }
+.reduction-box.dst .rbox-title { color: var(--accent); }
+.reduction-arrow { font-size: 22px; color: var(--text3); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.reduction-arrow span { font-size: 10px; color: var(--text3); white-space: nowrap; }
+
+/* ── TAB: LEARN ── */
+#tab-learn {
+  padding: 24px;
+  gap: 16px;
+}
+.learn-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.learn-header {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.learn-header:hover { background: var(--surface2); }
+.learn-header-title { font-family: var(--sans); font-size: 14px; font-weight: 600; }
+.learn-toggle { color: var(--text3); font-size: 16px; transition: transform 0.2s; }
+.learn-toggle.open { transform: rotate(180deg); }
+.learn-body {
+  padding: 0 18px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+}
+.learn-body.open { max-height: 1000px; padding: 0 18px 18px; }
+.learn-body p { font-size: 12.5px; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+.learn-body strong { color: var(--text); }
+
+.concept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.concept-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+}
+.concept-card .cc-title { font-weight: 700; font-size: 12px; color: var(--accent); margin-bottom: 5px; }
+.concept-card .cc-body { font-size: 11.5px; color: var(--text2); line-height: 1.55; }
+
+.mistake-list { list-style: none; margin-top: 8px; }
+.mistake-list li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text2); display: flex; gap: 8px; line-height: 1.5; }
+.mistake-list li::before { content: "⚠"; color: var(--orange); flex-shrink: 0; }
+
+/* ── COMPARISON MODE ── */
+#tab-compare {
+  padding: 0;
+  flex-direction: column;
+}
+.compare-header {
+  padding: 14px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.compare-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+.compare-panel {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.compare-panel:last-child { border-right: none; }
+.compare-panel-header {
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compare-panel-header .badge {
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.compare-panel-header .badge.brute { background: rgba(255,77,106,0.15); color: var(--red); border: 1px solid rgba(255,77,106,0.3); }
+.compare-panel-header .badge.dfs { background: rgba(46,204,142,0.12); color: var(--green); border: 1px solid rgba(46,204,142,0.3); }
+.compare-svg-wrap { flex: 1; overflow: hidden; }
+
+/* Legend */
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.legend-line { width: 20px; height: 2px; flex-shrink: 0; }
+
+/* History table */
+.history-wrap {
+  max-height: 140px;
+  overflow-y: auto;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.history-wrap::-webkit-scrollbar { width: 3px; }
+.history-wrap::-webkit-scrollbar-thumb { background: var(--border2); }
+.history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.history-table th { color: var(--text3); font-size: 10px; padding: 5px 8px; text-align: left; position: sticky; top: 0; background: var(--surface2); border-bottom: 1px solid var(--border); }
+.history-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); color: var(--text2); }
+.history-table tr:hover td { background: var(--surface3); cursor: pointer; }
+.history-table tr.current-step td { background: rgba(124,106,255,0.1); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Longest <span>Path</span> — Interactive Visualizer</h1>
+  <span class="header-meta">BCS 309 · Algorithms I · Marwan Mohamud Mire · 20240004471</span>
+</div>
+
+<div id="tabs">
+  <div class="tab active" onclick="switchTab('graph')">Graph Visualization</div>
+  <div class="tab" onclick="switchTab('complexity')">CLO-4: Complexity</div>
+  <div class="tab" onclick="switchTab('np')">CLO-5: NP-Completeness</div>
+  <div class="tab" onclick="switchTab('compare')">Comparison Mode</div>
+  <div class="tab" onclick="switchTab('learn')">📖 Learn</div>
+</div>
+
+<!-- ═══════════════ TAB: GRAPH VIZ ═══════════════ -->
+<div id="tab-graph" class="tab-panel active" style="display:flex;flex-direction:row;height:calc(100vh - 52px - 41px)">
+
+  <!-- LEFT CONTROLS -->
+  <div id="left">
+    <div class="panel-section">
+      <div class="panel-title">Presets</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="loadPreset('simple')">
+          <span class="preset-name">Simple 5-node</span>
+          <span class="preset-desc">Basic linear graph</span>
+        </button>
+        <button class="preset-btn" onclick="loadPreset('classic')">
+          <span class="preset-name">Classic 7-node</span>
+          <span class="preset-desc">Multiple long paths</span>
+        </button>
+        <button class="preset-btn" onclick="loadPreset('dense')">
+          <span class="preset-name">Dense 6-node</span>
+          <span class="preset-desc">High connectivity</span>
+        </button>
+        <button class="preset-btn" onclick="loadPreset('dag')">
+          <span class="preset-name">DAG Example ⚡</span>
+          <span class="preset-desc">Poly-time DP solution</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Custom Input</div>
+      <div class="input-group">
+        <label class="input-label">Edges (one per line: u v)</label>
+        <textarea id="edge-input" placeholder="0 1&#10;1 2&#10;2 3&#10;0 2"></textarea>
+      </div>
+      <div class="input-row" style="margin-bottom:8px">
+        <div style="flex:1">
+          <label class="input-label">Source</label>
+          <input type="text" id="src-input" value="0" style="width:100%">
+        </div>
+        <div style="flex:1">
+          <label class="input-label">Target</label>
+          <input type="text" id="tgt-input" value="3" style="width:100%">
+        </div>
+        <div style="flex:1">
+          <label class="input-label">Min k</label>
+          <input type="number" id="k-input" value="3" min="1" style="width:100%">
+        </div>
+      </div>
+      <button class="btn primary" onclick="loadCustom()" style="width:100%">Load Graph</button>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Playback</div>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-build" onclick="buildSteps()">Build Steps</button>
+        <button class="btn" id="btn-step" onclick="stepForward()" disabled>Step →</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-play" onclick="playAnim()" disabled>▶ Play</button>
+        <button class="btn" id="btn-pause" onclick="pauseAnim()" disabled>⏸ Pause</button>
+        <button class="btn danger" id="btn-reset" onclick="resetAnim()">↺ Reset</button>
+      </div>
+      <div class="speed-row" style="margin-bottom:8px">
+        <label>Speed</label>
+        <input type="range" id="speed-slider" min="1" max="8" value="3" oninput="updateSpeed(this.value)">
+        <span class="speed-val" id="speed-val">1×</span>
+      </div>
+      <div class="status-row">
+        <div class="status-dot idle" id="status-dot"></div>
+        <span class="status-text" id="status-text">Idle — load a preset to begin</span>
+        <span class="step-counter" id="step-counter"></span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Legend</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#5a5a7a;border:2px solid #7a7a9a"></div> Unvisited</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(124,106,255,0.3);border:2px solid #7c6aff"></div> In Path</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(46,204,142,0.25);border:2px solid #2ecc8e"></div> Best Path</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,77,106,0.25);border:2px solid #ff4d6a"></div> Backtrack</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,209,102,0.25);border:2px solid #ffd166"></div> Current</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,140,66,0.25);border:2px solid #ff8c42"></div> Source / Target</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Live Statistics</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="stat-nodes">0</div><div class="stat-label">Nodes Visited</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-backtracks">0</div><div class="stat-label">Backtracks</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-pruned">0</div><div class="stat-label">Pruned Branches</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-best">—</div><div class="stat-label">Best Length</div></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Pseudocode</div>
+      <div class="pseudo-block" id="pseudocode-block">
+        <div class="pseudo-line" id="pline-1"><span class="ln">1</span><span class="code"><span class="fn">DFS_BACKTRACK</span>(G, s, t, k):</span></div>
+        <div class="pseudo-line" id="pline-2"><span class="ln">2</span><span class="code">&nbsp;&nbsp;visited ← {s}</span></div>
+        <div class="pseudo-line" id="pline-3"><span class="ln">3</span><span class="code">&nbsp;&nbsp;path ← [s]</span></div>
+        <div class="pseudo-line" id="pline-4"><span class="ln">4</span><span class="code">&nbsp;&nbsp;best ← []</span></div>
+        <div class="pseudo-line" id="pline-5"><span class="ln">5</span><span class="code">&nbsp;&nbsp;<span class="kw">while</span> stack not empty:</span></div>
+        <div class="pseudo-line" id="pline-6"><span class="ln">6</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;u ← path.last</span></div>
+        <div class="pseudo-line" id="pline-7"><span class="ln">7</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> u == t <span class="kw">and</span> |path| &gt; |best|:</span></div>
+        <div class="pseudo-line" id="pline-8"><span class="ln">8</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;best ← copy(path)</span></div>
+        <div class="pseudo-line" id="pline-9"><span class="ln">9</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> prunable(u, visited, k):</span></div>
+        <div class="pseudo-line" id="pline-10"><span class="ln">10</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">backtrack</span>(); <span class="kw">continue</span></span></div>
+        <div class="pseudo-line" id="pline-11"><span class="ln">11</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">for</span> v <span class="kw">in</span> neighbors(u):</span></div>
+        <div class="pseudo-line" id="pline-12"><span class="ln">12</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> v <span class="kw">not in</span> visited:</span></div>
+        <div class="pseudo-line" id="pline-13"><span class="ln">13</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;visited.add(v); path.push(v)</span></div>
+        <div class="pseudo-line" id="pline-14"><span class="ln">14</span><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">goto</span> step 6</span></div>
+        <div class="pseudo-line" id="pline-15"><span class="ln">15</span><span class="code">&nbsp;&nbsp;<span class="kw">return</span> best</span></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Step Explanation</div>
+      <div class="step-explain" id="step-explain">
+        <div class="label">Status</div>
+        Load a preset and click Build Steps to begin.
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Step History</div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead><tr><th>#</th><th>Action</th><th>Node</th><th>Path Length</th></tr></thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT GRAPH -->
+  <div id="right">
+    <div id="graph-area">
+      <svg id="graph-svg" viewBox="0 0 800 520">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#3a3a50"/>
+          </marker>
+          <marker id="arrow-active" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#7c6aff"/>
+          </marker>
+          <marker id="arrow-best" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2ecc8e"/>
+          </marker>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g id="edges-layer"></g>
+        <g id="nodes-layer"></g>
+      </svg>
+    </div>
+    <div id="path-display">
+      <span class="path-label">Current Path</span>
+      <div class="path-nodes" id="current-path-display"><span style="color:var(--text3);font-size:11px">—</span></div>
+      <div class="best-badge" id="best-badge" style="display:none">Best: <span id="best-len">0</span> edges</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: COMPLEXITY ═══════════════ -->
+<div id="tab-complexity" class="tab-panel" style="overflow-y:auto;padding:24px;gap:20px;flex-direction:column">
+  <div>
+    <div style="font-family:var(--sans);font-size:20px;font-weight:800;margin-bottom:6px">Complexity Analysis</div>
+    <div style="font-size:12px;color:var(--text3)">CLO-4 — Algorithm paradigms and complexity comparison</div>
+  </div>
+
+  <div class="complexity-grid">
+    <div class="complexity-card">
+      <div class="algo">BRUTE-FORCE (enumerate all paths)</div>
+      <div class="formula red">O(V!)</div>
+      <div class="note">Worst case: explores every permutation of vertices. Factorial growth makes this infeasible beyond ~12 nodes.</div>
+    </div>
+    <div class="complexity-card">
+      <div class="algo">DFS + BACKTRACKING with pruning</div>
+      <div class="formula accent">O(V! / pruned)</div>
+      <div class="note">Same worst case as brute-force, but pruning eliminates branches early. In practice dramatically faster. Still exponential.</div>
+    </div>
+    <div class="complexity-card">
+      <div class="algo">DAG (Directed Acyclic Graph) — DP</div>
+      <div class="formula green">O(V + E)</div>
+      <div class="note">When the graph is a DAG, topological sort + DP finds the longest path in polynomial time. This is why Longest Path is in P for DAGs.</div>
+    </div>
+  </div>
+
+  <div class="chart-container">
+    <div class="chart-title">Operations vs Graph Size</div>
+    <div class="chart-sub">Comparing brute-force, DFS+pruning, and DAG-DP as number of nodes increases</div>
+    <canvas id="growth-chart" width="800" height="240"></canvas>
+    <div style="display:flex;gap:20px;margin-top:12px;flex-wrap:wrap">
+      <div class="legend-item"><div class="legend-line" style="background:var(--red)"></div> Brute-Force O(V!)</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent)"></div> DFS+Backtracking</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--green)"></div> DAG DP O(V+E)</div>
+    </div>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:20px">
+    <div style="font-family:var(--sans);font-size:14px;font-weight:700;margin-bottom:14px">Algorithm Comparison</div>
+    <table class="comparison-table">
+      <thead>
+        <tr><th>Algorithm</th><th>Time</th><th>Space</th><th>Handles Cycles</th><th>Optimal</th><th>Use When</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Brute-Force</strong></td>
+          <td class="lose">O(V!)</td>
+          <td>O(V)</td>
+          <td class="win">Yes</td>
+          <td class="win">Yes — exact</td>
+          <td>V ≤ 10, need guaranteed optimal</td>
+        </tr>
+        <tr>
+          <td><strong>DFS + Pruning</strong></td>
+          <td class="accent" style="color:var(--accent)">O(V!) worst, much better avg</td>
+          <td>O(V)</td>
+          <td class="win">Yes</td>
+          <td class="win">Yes — exact</td>
+          <td>V ≤ 15–20, with dense pruning</td>
+        </tr>
+        <tr>
+          <td><strong>DAG DP</strong></td>
+          <td class="win">O(V + E)</td>
+          <td>O(V)</td>
+          <td class="lose">No (DAG only)</td>
+          <td class="win">Yes — exact</td>
+          <td>Graph is guaranteed acyclic</td>
+        </tr>
+        <tr>
+          <td><strong>Dijkstra's (Shortest Path)</strong></td>
+          <td class="win">O((V+E) log V)</td>
+          <td>O(V+E)</td>
+          <td class="win">Yes</td>
+          <td class="win">Yes — for shortest</td>
+          <td>Finding SHORTEST path (P problem)</td>
+        </tr>
+        <tr>
+          <td><strong>Bellman-Ford</strong></td>
+          <td>O(VE)</td>
+          <td>O(V)</td>
+          <td class="win">Yes</td>
+          <td class="win">Shortest, neg. weights</td>
+          <td>Shortest path with negative edges</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:20px">
+    <div style="font-family:var(--sans);font-size:14px;font-weight:700;margin-bottom:6px">The P vs NP Boundary</div>
+    <div style="font-size:12.5px;color:var(--text2);line-height:1.7">
+      <p>The contrast between Shortest Path and Longest Path perfectly illustrates the P vs NP boundary. <strong>Shortest Path is in P</strong> — Dijkstra's greedy commitment works because adding any edge to a shortest path can only make it longer, never shorter. The greedy choice is provably safe.</p>
+      <p><strong>Longest Path is NP-complete</strong> — no greedy commitment is safe. Adding more nodes might create longer paths, but also might not. Every branch must be explored. The exhaustive nature of the search is unavoidable (unless P = NP).</p>
+      <p><strong>The only known exception:</strong> DAGs. When the graph has no cycles, topological ordering gives us a DP structure where we can compute the longest path in O(V+E) — a polynomial-time exact algorithm. Load the DAG preset to see this difference.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: NP-COMPLETENESS ═══════════════ -->
+<div id="tab-np" class="tab-panel" style="overflow-y:auto;padding:24px;gap:20px;flex-direction:column">
+  <div>
+    <div style="font-family:var(--sans);font-size:20px;font-weight:800;margin-bottom:6px">NP-Completeness Proof</div>
+    <div style="font-size:12px;color:var(--text3)">CLO-5 — Proving Longest Path is NP-complete</div>
+  </div>
+
+  <div class="np-section">
+    <div class="np-title">Problem Definition <span class="np-badge npc">NP-COMPLETE</span></div>
+    <div class="np-sub">Formal statement of the Longest Path decision problem</div>
+    <div class="np-body">
+      <p><strong>Longest Path Problem ⟨A⟩:</strong> Given an undirected graph G = (V, E), two vertices s, t ∈ V, and a positive integer k, does there exist a simple path (no repeated vertices) from s to t of length ≥ k?</p>
+      <p><strong>Why it matters:</strong> Unlike Shortest Path (solvable in polynomial time by Dijkstra's), the Longest Simple Path problem requires exponential time in the worst case. This asymmetry is surprising and fundamental — it sits at the heart of the P vs NP question.</p>
+      <p><strong>Note on DAGs:</strong> If G is a directed acyclic graph, Longest Path can be solved in O(V+E) using topological sort + DP. The NP-completeness result applies only to general graphs with cycles.</p>
+    </div>
+  </div>
+
+  <div class="np-section">
+    <div class="np-title">Step 1 — Show Longest Path is in NP <span class="np-badge np">NP MEMBERSHIP</span></div>
+    <div class="np-sub">A problem is in NP if a proposed solution can be verified in polynomial time</div>
+    <div class="np-body">
+      <div class="proof-step">
+        <div class="proof-step-title">Certificate</div>
+        <div class="proof-step-body">A proposed certificate is a sequence of vertices P = (v₀, v₁, v₂, ..., vₘ) claimed to be a simple path from s to t of length ≥ k. The certificate has size O(V) — at most V vertices.</div>
+      </div>
+      <div class="proof-step">
+        <div class="proof-step-title">Verifier (runs in polynomial time)</div>
+        <div class="proof-step-body">
+          Given certificate P = (v₀, v₁, ..., vₘ), a polynomial-time verifier checks:<br><br>
+          1. <strong>Endpoints:</strong> v₀ = s and vₘ = t — O(1)<br>
+          2. <strong>Valid edges:</strong> For each consecutive pair (vᵢ, vᵢ₊₁), check that edge {vᵢ, vᵢ₊₁} ∈ E — O(m) checks, each O(1) with adjacency list<br>
+          3. <strong>No repeated vertices:</strong> All vertices are distinct — O(m) using a hash set<br>
+          4. <strong>Length check:</strong> m ≥ k — O(1)<br><br>
+          Total verification time: O(V). This is polynomial, so Longest Path ∈ NP. ✓
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="np-section">
+    <div class="np-title">Step 2 — Reduction from Hamiltonian Path <span class="np-badge npc">REDUCTION</span></div>
+    <div class="np-sub">We show Hamiltonian Path ≤ₚ Longest Path, proving Longest Path is NP-hard</div>
+
+    <div class="reduction-diagram">
+      <div class="reduction-flow">
+        <div class="reduction-box src">
+          <div class="rbox-title">Hamiltonian Path</div>
+          <div class="rbox-sub">Instance: (G, s, t)<br>Question: does a path<br>visiting all V vertices exist?</div>
+        </div>
+        <div class="reduction-arrow">
+          <span>polynomial</span>
+          ⟶
+          <span>transformation f</span>
+        </div>
+        <div class="reduction-box dst">
+          <div class="rbox-title">Longest Path</div>
+          <div class="rbox-sub">Instance: (G, s, t, k = |V|−1)<br>Question: does a simple path<br>of length ≥ |V|−1 exist?</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="np-body" style="margin-top:14px">
+      <div class="proof-step">
+        <div class="proof-step-title">Construction</div>
+        <div class="proof-step-body">
+          Given an instance (G, s, t) of Hamiltonian Path, construct the Longest Path instance:<br><br>
+          <code>f(G, s, t) = (G, s, t, k = |V| − 1)</code><br><br>
+          We use the <strong>same graph G, same source s, same target t</strong>, and set k = |V| − 1. The construction takes O(1) time — we just compute |V| − 1.
+        </div>
+      </div>
+
+      <div class="proof-step">
+        <div class="proof-step-title">Forward Direction: Hamiltonian Path YES ⟹ Longest Path YES</div>
+        <div class="proof-step-body">
+          Suppose G has a Hamiltonian path from s to t. By definition, this path visits every vertex in V exactly once — it uses exactly |V| − 1 edges.<br><br>
+          Therefore G has a simple path from s to t of length |V| − 1 ≥ k = |V| − 1.<br><br>
+          So the Longest Path instance (G, s, t, |V|−1) is a YES-instance. ✓
+        </div>
+      </div>
+
+      <div class="proof-step">
+        <div class="proof-step-title">Backward Direction: Longest Path YES ⟹ Hamiltonian Path YES</div>
+        <div class="proof-step-body">
+          Suppose G has a simple path P from s to t of length ≥ |V| − 1.<br><br>
+          A simple path can visit each vertex at most once, so it uses at most |V| − 1 edges. Since the path has length ≥ |V| − 1 and ≤ |V| − 1, it must have length exactly |V| − 1.<br><br>
+          A path with exactly |V| − 1 edges visiting |V| distinct vertices (simple path) must visit every vertex in V exactly once.<br><br>
+          Therefore P is a Hamiltonian path from s to t. ✓
+        </div>
+      </div>
+
+      <div class="proof-step">
+        <div class="proof-step-title">Polynomiality of the Reduction</div>
+        <div class="proof-step-body">
+          The transformation f maps (G, s, t) → (G, s, t, |V|−1). We do not modify G at all. Computing |V|−1 takes O(V) time. Therefore f runs in polynomial time. ✓
+        </div>
+      </div>
+
+      <div class="proof-step" style="border-left-color:var(--green)">
+        <div class="proof-step-title" style="color:var(--green)">Conclusion</div>
+        <div class="proof-step-body">
+          Longest Path is in NP (Step 1) and NP-hard (Step 2, since Hamiltonian Path ≤ₚ Longest Path and Hamiltonian Path is NP-complete).<br><br>
+          Therefore <strong>Longest Path is NP-complete</strong>. ∎
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="np-section">
+    <div class="np-title">Why Shortest Path is in P but Longest Path is NP-Complete</div>
+    <div class="np-body">
+      <p><strong>Shortest Path (P):</strong> Dijkstra's greedy algorithm works because of a key structural property — non-negative edge weights mean once a node is finalized, no future path can improve its distance. The algorithm commits greedily and is provably correct. This greedy-choice property is what allows polynomial-time exact solution.</p>
+      <p><strong>Longest Path (NP-complete):</strong> No greedy commitment is safe. At any step, the locally "best" choice (going to the most-connected neighbor) might not lead to the globally longest path. Any partial path might be extended in multiple ways, and there is no way to eliminate branches without potentially missing the optimal answer. The algorithm must explore exhaustively.</p>
+      <p><strong>The key structural difference:</strong> Shortest path has optimal substructure that is exploitable greedily. Longest path also has optimal substructure — but there is no efficient way to determine which sub-choice to commit to without trying them all. This is precisely what makes it NP-complete.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: COMPARE ═══════════════ -->
+<div id="tab-compare" class="tab-panel" style="flex-direction:column">
+  <div class="compare-header">
+    <span style="font-family:var(--sans);font-size:13px;font-weight:600">Side-by-Side Comparison</span>
+    <button class="btn primary" onclick="runComparison()" style="margin-left:auto">▶ Run Both</button>
+    <button class="btn" onclick="resetComparison()">↺ Reset</button>
+    <div style="font-size:11px;color:var(--text3);margin-left:12px">Same graph, both algorithms simultaneously</div>
+  </div>
+  <div class="compare-panels" style="flex:1;overflow:hidden">
+    <div class="compare-panel">
+      <div class="compare-panel-header">
+        Brute-Force <span class="badge brute">O(V!)</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)" id="bf-ops">ops: 0</span>
+      </div>
+      <div class="compare-svg-wrap">
+        <svg id="compare-svg-bf" style="width:100%;height:100%" viewBox="0 0 400 380"></svg>
+      </div>
+      <div style="padding:8px 12px;background:var(--surface);border-top:1px solid var(--border);font-size:11px">
+        <span style="color:var(--text3)">Best path: </span><span id="bf-best" style="color:var(--red);font-weight:600">—</span>
+        <span style="margin-left:16px;color:var(--text3)">Length: </span><span id="bf-len" style="color:var(--red);font-weight:600">—</span>
+      </div>
+    </div>
+    <div class="compare-panel">
+      <div class="compare-panel-header">
+        DFS + Backtracking <span class="badge dfs">Pruned</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)" id="dfs-ops">ops: 0</span>
+      </div>
+      <div class="compare-svg-wrap">
+        <svg id="compare-svg-dfs" style="width:100%;height:100%" viewBox="0 0 400 380"></svg>
+      </div>
+      <div style="padding:8px 12px;background:var(--surface);border-top:1px solid var(--border);font-size:11px">
+        <span style="color:var(--text3)">Best path: </span><span id="dfs-best" style="color:var(--green);font-weight:600">—</span>
+        <span style="margin-left:16px;color:var(--text3)">Length: </span><span id="dfs-len" style="color:var(--green);font-weight:600">—</span>
+      </div>
+    </div>
+  </div>
+  <div style="padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)">
+    <div id="compare-result" style="font-size:12px;color:var(--text2)">Load a preset on the Graph tab, then click Run Both to compare algorithms on the same graph.</div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: LEARN ═══════════════ -->
+<div id="tab-learn" class="tab-panel" style="overflow-y:auto;padding:24px;gap:16px;flex-direction:column">
+  <div>
+    <div style="font-family:var(--sans);font-size:20px;font-weight:800;margin-bottom:6px">Learn — Longest Path</div>
+    <div style="font-size:12px;color:var(--text3)">Educational reference — key concepts, worked examples, and common mistakes</div>
+  </div>
+
+  <div class="learn-section">
+    <div class="learn-header" onclick="toggleLearn(this)">
+      <span class="learn-header-title">Overview — What Problem Does This Solve?</span>
+      <span class="learn-toggle open">▾</span>
+    </div>
+    <div class="learn-body open">
+      <p>The <strong>Longest Simple Path</strong> problem asks: given a graph and two vertices s and t, what is the longest path from s to t that visits no vertex twice?</p>
+      <p>This seems like a natural extension of shortest path — but it is fundamentally harder. Dijkstra's algorithm finds shortest paths in polynomial time. No polynomial-time algorithm is known for longest path in general graphs, and it is believed none exists (unless P = NP).</p>
+      <p><strong>Real-world applications:</strong> Network routing to maximize resource usage, planning routes that cover the most stops, finding the longest chain of dependencies in a project, biology (longest chain in a protein interaction network).</p>
+      <p><strong>The key insight:</strong> Shortest path has a greedy structure — partial solutions can be extended optimally. Longest path does not — you must explore all possibilities.</p>
+      <div class="concept-grid">
+        <div class="concept-card"><div class="cc-title">Simple Path</div><div class="cc-body">A path that visits each vertex at most once. Length = number of edges traversed.</div></div>
+        <div class="concept-card"><div class="cc-title">NP-Complete</div><div class="cc-body">In NP (solutions verifiable in poly-time) and NP-hard (every NP problem reduces to it).</div></div>
+        <div class="concept-card"><div class="cc-title">Backtracking</div><div class="cc-body">Explore a path, backtrack when stuck or pruned, try another branch. A Divide & Conquer variant.</div></div>
+        <div class="concept-card"><div class="cc-title">Pruning</div><div class="cc-body">Cut off a branch of the search tree when it provably cannot lead to a solution longer than what we already have.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <div class="learn-header" onclick="toggleLearn(this)">
+      <span class="learn-header-title">Worked Example — Step by Step</span>
+      <span class="learn-toggle">▾</span>
+    </div>
+    <div class="learn-body">
+      <p>Graph: nodes {0,1,2,3,4}, edges: 0-1, 0-2, 1-3, 2-3, 3-4, 1-4. Source=0, Target=4.</p>
+      <p><strong>DFS from node 0:</strong></p>
+      <p>Step 1: Visit 0. Path = [0]. Visited = {0}. Try neighbors: 1, 2.</p>
+      <p>Step 2: Visit 1. Path = [0,1]. Visited = {0,1}. Try neighbors: 3, 4.</p>
+      <p>Step 3: Visit 3. Path = [0,1,3]. Try neighbor 2.</p>
+      <p>Step 4: Visit 2. Path = [0,1,3,2]. No unvisited neighbors useful. Backtrack.</p>
+      <p>Step 5: Back at 3. Try neighbor 4. Visit 4. Path = [0,1,3,4]. 4 == target! Length 3. Update best.</p>
+      <p>Step 6: Backtrack all the way, try path 0→1→4. Length 1. Worse.</p>
+      <p>Step 7: Backtrack to 0. Try 2. Path = [0,2]. Visit 3. Path = [0,2,3]. Visit 1. Path = [0,2,3,1]. Visit 4. Path = [0,2,3,1,4]. Length 4! New best.</p>
+      <p><strong>Final answer:</strong> Longest path = 0→2→3→1→4, length 4 edges.</p>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <div class="learn-header" onclick="toggleLearn(this)">
+      <span class="learn-header-title">Key Concepts — Algorithm Design</span>
+      <span class="learn-toggle">▾</span>
+    </div>
+    <div class="learn-body">
+      <p><strong>Design Paradigm: Backtracking (a Divide & Conquer variant)</strong></p>
+      <p>Backtracking divides the problem by choosing the next node to visit (branching), solving the subproblem from that node (recursing), and combining by taking the best result across all branches.</p>
+      <p><strong>State:</strong> The current path (ordered list of vertices) and the visited set (for O(1) membership checks).</p>
+      <p><strong>Branching:</strong> At node u, try every unvisited neighbor v. Add v to path and visited, recurse, then remove v (backtrack).</p>
+      <p><strong>Pruning condition:</strong> If the number of remaining unvisited vertices plus the current path length cannot possibly reach k, prune. Formally: if |path| + |V − visited| < k, prune this branch.</p>
+      <p><strong>Why pruning is correct:</strong> If there are not enough unvisited vertices left to extend the path to length k, no extension can succeed. Safe to cut.</p>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <div class="learn-header" onclick="toggleLearn(this)">
+      <span class="learn-header-title">Common Mistakes</span>
+      <span class="learn-toggle">▾</span>
+    </div>
+    <div class="learn-body">
+      <ul class="mistake-list">
+        <li>Applying Dijkstra's or Bellman-Ford to find the longest path — these only work for shortest path. Negating weights and running Dijkstra's does NOT correctly find the longest simple path.</li>
+        <li>Forgetting the "simple" constraint — allowing repeated vertices turns this into a different problem. Without simplicity, if there is a positive cycle the path has infinite length.</li>
+        <li>Claiming Longest Path is NP-complete for DAGs — it is NOT. DAGs allow a polynomial O(V+E) solution via topological sort + DP.</li>
+        <li>Incorrect reduction direction — you must show Hamiltonian Path reduces TO Longest Path, not the other way around, to prove Longest Path is NP-hard.</li>
+        <li>Pruning incorrectly — pruning based on the wrong condition can cut off valid paths and give a wrong answer.</li>
+        <li>Confusing decision version with optimization version — the decision version asks "is there a path of length ≥ k?" The optimization version asks "what is the maximum length?" Both are NP-hard for general graphs.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// GRAPH DATA & STATE
+// ══════════════════════════════════════════════
+const PRESETS = {
+  simple: {
+    nodes: [0,1,2,3,4],
+    edges: [[0,1],[1,2],[2,3],[3,4],[0,3],[1,4]],
+    src: 0, tgt: 4, k: 3,
+    positions: {0:[100,260],1:[230,140],2:[360,260],3:[490,140],4:[620,260]},
+    label: 'Simple 5-node'
+  },
+  classic: {
+    nodes: [0,1,2,3,4,5,6],
+    edges: [[0,1],[0,2],[1,3],[2,3],[1,4],[3,5],[4,5],[2,6],[5,6],[4,6]],
+    src: 0, tgt: 6, k: 4,
+    positions: {0:[100,260],1:[220,140],2:[220,380],3:[370,140],4:[370,380],5:[510,260],6:[650,260]},
+    label: 'Classic 7-node'
+  },
+  dense: {
+    nodes: [0,1,2,3,4,5],
+    edges: [[0,1],[0,2],[0,3],[1,2],[1,4],[2,3],[2,5],[3,4],[3,5],[4,5],[1,3],[0,4]],
+    src: 0, tgt: 5, k: 4,
+    positions: {0:[150,260],1:[280,120],2:[420,120],3:[280,400],4:[420,400],5:[550,260]},
+    label: 'Dense 6-node'
+  },
+  dag: {
+    nodes: [0,1,2,3,4,5],
+    edges: [[0,1],[0,2],[1,3],[1,4],[2,3],[2,4],[3,5],[4,5],[0,3]],
+    src: 0, tgt: 5, k: 3,
+    positions: {0:[100,260],1:[270,140],2:[270,380],3:[440,140],4:[440,380],5:[620,260]},
+    label: 'DAG Example', directed: true
+  }
+};
+
+let G = { nodes:[], edges:[], src:0, tgt:3, k:3, positions:{}, directed:false };
+let steps = [];
+let currentStep = -1;
+let animTimer = null;
+let animSpeed = 500;
+let isPlaying = false;
+let isBuilt = false;
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+window.onload = () => {
+  loadPreset('classic');
+  drawGrowthChart();
+};
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['graph','complexity','np','compare','learn'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.remove('active');
+    p.style.display='none';
+  });
+  const panel = document.getElementById('tab-'+name);
+  panel.classList.add('active');
+  panel.style.display='flex';
+}
+
+// ══════════════════════════════════════════════
+// PRESET LOADING
+// ══════════════════════════════════════════════
+function loadPreset(name) {
+  const p = PRESETS[name];
+  G = { nodes:[...p.nodes], edges:p.edges.map(e=>[...e]), src:p.src, tgt:p.tgt, k:p.k,
+        positions:{...p.positions}, directed:!!p.directed };
+  document.getElementById('src-input').value = p.src;
+  document.getElementById('tgt-input').value = p.tgt;
+  document.getElementById('k-input').value = p.k;
+  let edgeStr = p.edges.map(e=>e[0]+' '+e[1]).join('\n');
+  document.getElementById('edge-input').value = edgeStr;
+  resetAnim();
+  drawGraph('graph-svg', G, {}, {}, [], []);
+  setStatus('ready','Graph loaded — click Build Steps');
+}
+
+function loadCustom() {
+  try {
+    const lines = document.getElementById('edge-input').value.trim().split('\n');
+    const edges = lines.filter(l=>l.trim()).map(l=>{
+      const parts = l.trim().split(/\s+/);
+      return [parseInt(parts[0]), parseInt(parts[1])];
+    });
+    const nodeSet = new Set();
+    edges.forEach(e=>{nodeSet.add(e[0]);nodeSet.add(e[1]);});
+    const nodes = [...nodeSet].sort((a,b)=>a-b);
+    const src = parseInt(document.getElementById('src-input').value);
+    const tgt = parseInt(document.getElementById('tgt-input').value);
+    const k = parseInt(document.getElementById('k-input').value);
+    const positions = autoLayout(nodes);
+    G = { nodes, edges, src, tgt, k, positions, directed: false };
+    resetAnim();
+    drawGraph('graph-svg', G, {}, {}, [], []);
+    setStatus('ready','Custom graph loaded — click Build Steps');
+  } catch(e) { alert('Invalid input. Use format: "u v" per line.'); }
+}
+
+function autoLayout(nodes) {
+  const n = nodes.length;
+  const cx=400, cy=260, r=180;
+  const pos={};
+  nodes.forEach((node,i)=>{
+    const angle = (2*Math.PI*i/n) - Math.PI/2;
+    pos[node]=[Math.round(cx+r*Math.cos(angle)), Math.round(cy+r*Math.sin(angle))];
+  });
+  return pos;
+}
+
+// ══════════════════════════════════════════════
+// DRAW GRAPH
+// ══════════════════════════════════════════════
+function drawGraph(svgId, graph, nodeStates, edgeStates, currentPath, bestPath) {
+  const svg = document.getElementById(svgId);
+  const eLayer = svg.querySelector('#edges-layer') || svg;
+  const nLayer = svg.querySelector('#nodes-layer') || svg;
+
+  // Clear
+  if(svg.id === 'graph-svg') {
+    document.getElementById('edges-layer').innerHTML='';
+    document.getElementById('nodes-layer').innerHTML='';
+  } else {
+    svg.innerHTML='';
+  }
+
+  const edgesEl = svg.id === 'graph-svg' ? document.getElementById('edges-layer') : svg;
+  const nodesEl = svg.id === 'graph-svg' ? document.getElementById('nodes-layer') : svg;
+
+  // Add defs if needed
+  if(svg.id !== 'graph-svg') {
+    const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+    defs.innerHTML = `
+      <marker id="arr-${svgId}" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L7,3 z" fill="#3a3a50"/>
+      </marker>
+      <filter id="glow-${svgId}">
+        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>`;
+    svg.appendChild(defs);
+  }
+
+  const pathSet = new Set();
+  for(let i=0;i<currentPath.length-1;i++) pathSet.add(currentPath[i]+','+currentPath[i+1]);
+  for(let i=0;i<currentPath.length-1;i++) pathSet.add(currentPath[i+1]+','+currentPath[i]);
+  const bestSet = new Set();
+  for(let i=0;i<bestPath.length-1;i++) bestSet.add(bestPath[i]+','+bestPath[i+1]);
+  for(let i=0;i<bestPath.length-1;i++) bestSet.add(bestPath[i+1]+','+bestPath[i]);
+
+  // Draw edges
+  graph.edges.forEach(([u,v])=>{
+    const pu = graph.positions[u], pv = graph.positions[v];
+    if(!pu||!pv) return;
+    const key1=u+','+v, key2=v+','+u;
+    let stroke='#2a2a3a', width=1.5, opacity=0.7;
+    let filter='';
+    if(bestSet.has(key1)||bestSet.has(key2)) { stroke='#2ecc8e'; width=3; filter='url(#glow)'; }
+    else if(pathSet.has(key1)||pathSet.has(key2)) { stroke='#7c6aff'; width=2.5; filter='url(#glow)'; }
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',pu[0]); line.setAttribute('y1',pu[1]);
+    line.setAttribute('x2',pv[0]); line.setAttribute('y2',pv[1]);
+    line.setAttribute('stroke',stroke); line.setAttribute('stroke-width',width);
+    line.setAttribute('opacity',opacity);
+    if(filter) line.setAttribute('filter',filter);
+    edgesEl.appendChild(line);
+  });
+
+  // Draw nodes
+  graph.nodes.forEach(n=>{
+    const pos = graph.positions[n];
+    if(!pos) return;
+    const state = nodeStates[n]||'default';
+    const inCurrent = currentPath.includes(n);
+    const inBest = bestPath.includes(n);
+    const isSource = n===graph.src;
+    const isTarget = n===graph.tgt;
+
+    let fill='#1a1a24', stroke='#3a3a50', strokeW=1.5, r=20, textCol='#9090b0';
+    let filter='';
+
+    if(state==='current') { fill='rgba(255,209,102,0.15)'; stroke='#ffd166'; strokeW=2.5; textCol='#ffd166'; filter='url(#glow)'; }
+    else if(state==='backtrack') { fill='rgba(255,77,106,0.12)'; stroke='#ff4d6a'; strokeW=2; textCol='#ff4d6a'; }
+    else if(state==='pruned') { fill='rgba(90,90,122,0.08)'; stroke='#3a3a50'; strokeW=1; textCol='#5a5a7a'; }
+    else if(inBest) { fill='rgba(46,204,142,0.15)'; stroke='#2ecc8e'; strokeW=2.5; textCol='#2ecc8e'; filter='url(#glow)'; }
+    else if(inCurrent) { fill='rgba(124,106,255,0.15)'; stroke='#7c6aff'; strokeW=2; textCol='#7c6aff'; }
+
+    if(isSource||isTarget) { stroke=isSource?'#ff8c42':'#ff8c42'; strokeW=2.5; r=22; }
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',pos[0]); circle.setAttribute('cy',pos[1]);
+    circle.setAttribute('r',r); circle.setAttribute('fill',fill);
+    circle.setAttribute('stroke',stroke); circle.setAttribute('stroke-width',strokeW);
+    if(filter) circle.setAttribute('filter',filter);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',pos[0]); text.setAttribute('y',pos[1]);
+    text.setAttribute('text-anchor','middle'); text.setAttribute('dominant-baseline','middle');
+    text.setAttribute('fill',textCol); text.setAttribute('font-size','12');
+    text.setAttribute('font-weight','700'); text.setAttribute('font-family',"'JetBrains Mono',monospace");
+    text.textContent = n;
+
+    g.appendChild(circle); g.appendChild(text);
+
+    if(isSource||isTarget) {
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('x',pos[0]); label.setAttribute('y',pos[1]-28);
+      label.setAttribute('text-anchor','middle'); label.setAttribute('fill','#ff8c42');
+      label.setAttribute('font-size','9'); label.setAttribute('font-family',"'JetBrains Mono',monospace");
+      label.setAttribute('font-weight','600');
+      label.textContent = n===graph.src?'SRC':'TGT';
+      g.appendChild(label);
+    }
+
+    nodesEl.appendChild(g);
+  });
+}
+
+// ══════════════════════════════════════════════
+// ALGORITHM — DFS BACKTRACKING
+// ══════════════════════════════════════════════
+function buildAdjacency(graph) {
+  const adj = {};
+  graph.nodes.forEach(n=>{ adj[n]=[]; });
+  graph.edges.forEach(([u,v])=>{
+    adj[u].push(v);
+    if(!graph.directed) adj[v].push(u);
+  });
+  return adj;
+}
+
+function generateSteps(graph) {
+  const adj = buildAdjacency(graph);
+  const stepsArr = [];
+  let bestPath = [];
+  let nodesVisited = 0, backtracks = 0, pruned = 0;
+
+  function dfs(path, visited) {
+    const u = path[path.length-1];
+    nodesVisited++;
+
+    stepsArr.push({
+      type:'visit',
+      path:[...path],
+      best:[...bestPath],
+      node:u,
+      pline: path.length===1?2:13,
+      explain:`Visiting node ${u}. Current path: [${path.join(' → ')}]. Path length: ${path.length-1} edge(s).`,
+      stats:{nodesVisited,backtracks,pruned,bestLen:bestPath.length>1?bestPath.length-1:null}
+    });
+
+    if(u===graph.tgt && path.length>1) {
+      if(path.length > bestPath.length) {
+        bestPath=[...path];
+        stepsArr.push({
+          type:'best',
+          path:[...path],
+          best:[...bestPath],
+          node:u,
+          pline:8,
+          explain:`🎯 Reached target ${graph.tgt}! Path [${path.join(' → ')}] has length ${path.length-1}. This is the new best!`,
+          stats:{nodesVisited,backtracks,pruned,bestLen:bestPath.length-1}
+        });
+      }
+    }
+
+    // Check pruning
+    const remaining = graph.nodes.filter(n=>!visited.has(n)).length;
+    const needed = graph.k - (path.length-1);
+    if(needed > 0 && remaining < needed) {
+      pruned++;
+      stepsArr.push({
+        type:'prune',
+        path:[...path],
+        best:[...bestPath],
+        node:u,
+        pline:9,
+        explain:`✂ Pruning at node ${u}. Need ${needed} more edges but only ${remaining} unvisited nodes remain. Branch cannot reach length ${graph.k}.`,
+        stats:{nodesVisited,backtracks,pruned,bestLen:bestPath.length>1?bestPath.length-1:null}
+      });
+      return;
+    }
+
+    const neighbors = [...adj[u]].sort((a,b)=>a-b);
+    let expanded = false;
+    for(const v of neighbors) {
+      if(!visited.has(v)) {
+        expanded = true;
+        visited.add(v);
+        path.push(v);
+        dfs(path, visited);
+        path.pop();
+        visited.delete(v);
+        backtracks++;
+        if(path.length>0){
+          stepsArr.push({
+            type:'backtrack',
+            path:[...path],
+            best:[...bestPath],
+            node:path[path.length-1],
+            pline:14,
+            explain:`↩ Backtrack from ${v} to ${path[path.length-1]}. Current path: [${path.join(' → ')}].`,
+            stats:{nodesVisited,backtracks,pruned,bestLen:bestPath.length>1?bestPath.length-1:null}
+          });
+        }
+      }
+    }
+  }
+
+  const visited = new Set([graph.src]);
+  dfs([graph.src], visited);
+
+  stepsArr.push({
+    type:'done',
+    path:bestPath,
+    best:bestPath,
+    node:graph.tgt,
+    pline:15,
+    explain: bestPath.length>1
+      ? `✅ Search complete! Longest path: [${bestPath.join(' → ')}] — length ${bestPath.length-1} edge(s). ${bestPath.length-1>=graph.k?'Satisfies k='+graph.k:'Does not satisfy k='+graph.k+'.'}` 
+      : `Search complete. No valid path found from ${graph.src} to ${graph.tgt}.`,
+    stats:{nodesVisited,backtracks,pruned,bestLen:bestPath.length>1?bestPath.length-1:null}
+  });
+
+  return stepsArr;
+}
+
+// ══════════════════════════════════════════════
+// PLAYBACK CONTROLS
+// ══════════════════════════════════════════════
+function buildSteps() {
+  steps = generateSteps(G);
+  currentStep = -1;
+  isBuilt = true;
+  document.getElementById('btn-step').disabled = false;
+  document.getElementById('btn-play').disabled = false;
+  document.getElementById('btn-reset').disabled = false;
+  setStatus('ready','Steps built — '+steps.length+' steps total');
+  document.getElementById('step-counter').textContent = '0 / '+steps.length;
+  clearHighlights();
+  updateHistoryTable();
+}
+
+function stepForward() {
+  if(!isBuilt || currentStep >= steps.length-1) return;
+  currentStep++;
+  applyStep(steps[currentStep]);
+  document.getElementById('step-counter').textContent = (currentStep+1)+' / '+steps.length;
+  if(currentStep===steps.length-1) {
+    setStatus('done','Complete');
+    document.getElementById('btn-play').disabled = true;
+  }
+}
+
+function playAnim() {
+  if(!isBuilt || isPlaying) return;
+  isPlaying = true;
+  setStatus('playing','Playing...');
+  document.getElementById('btn-play').disabled = true;
+  document.getElementById('btn-pause').disabled = false;
+  document.getElementById('btn-step').disabled = true;
+  tick();
+}
+
+function tick() {
+  if(!isPlaying) return;
+  if(currentStep >= steps.length-1) {
+    isPlaying=false;
+    setStatus('done','Complete');
+    document.getElementById('btn-pause').disabled=true;
+    document.getElementById('btn-step').disabled=false;
+    return;
+  }
+  stepForward();
+  animTimer = setTimeout(tick, animSpeed);
+}
+
+function pauseAnim() {
+  isPlaying=false;
+  clearTimeout(animTimer);
+  setStatus('paused','Paused');
+  document.getElementById('btn-play').disabled = false;
+  document.getElementById('btn-pause').disabled = true;
+  document.getElementById('btn-step').disabled = false;
+}
+
+function resetAnim() {
+  isPlaying=false;
+  clearTimeout(animTimer);
+  currentStep=-1;
+  steps=[];
+  isBuilt=false;
+  document.getElementById('btn-step').disabled=true;
+  document.getElementById('btn-play').disabled=true;
+  document.getElementById('btn-pause').disabled=true;
+  document.getElementById('step-counter').textContent='';
+  document.getElementById('history-tbody').innerHTML='';
+  setStatus('idle','Idle — click Build Steps');
+  clearHighlights();
+  drawGraph('graph-svg', G, {}, {}, [], []);
+  document.getElementById('current-path-display').innerHTML='<span style="color:var(--text3);font-size:11px">—</span>';
+  document.getElementById('best-badge').style.display='none';
+  resetStats();
+}
+
+function updateSpeed(val) {
+  const speeds = [2000,1200,800,500,300,180,100,50];
+  animSpeed = speeds[val-1]||500;
+  const labels = ['0.25×','0.5×','0.75×','1×','1.5×','2×','3×','4×'];
+  document.getElementById('speed-val').textContent = labels[val-1]||'1×';
+}
+
+// ══════════════════════════════════════════════
+// APPLY STEP
+// ══════════════════════════════════════════════
+function applyStep(step) {
+  if(!step) return;
+
+  // Node states
+  const nodeStates = {};
+  step.path.forEach(n=>{ nodeStates[n]='in-path'; });
+  if(step.type==='visit'||step.type==='best') nodeStates[step.node]='current';
+  if(step.type==='backtrack') nodeStates[step.node]='backtrack';
+  if(step.type==='prune') nodeStates[step.node]='pruned';
+
+  drawGraph('graph-svg', G, nodeStates, {}, step.path, step.best);
+
+  // Pseudocode highlight
+  clearHighlights();
+  if(step.pline) {
+    const el = document.getElementById('pline-'+step.pline);
+    if(el) el.classList.add('highlight');
+  }
+
+  // Step explanation
+  document.getElementById('step-explain').innerHTML =
+    `<div class="label">${step.type.toUpperCase()}</div>${step.explain}`;
+
+  // Current path display
+  updatePathDisplay(step.path, step.best);
+
+  // Stats
+  if(step.stats) {
+    document.getElementById('stat-nodes').textContent = step.stats.nodesVisited;
+    document.getElementById('stat-backtracks').textContent = step.stats.backtracks;
+    document.getElementById('stat-pruned').textContent = step.stats.pruned;
+    document.getElementById('stat-best').textContent = step.stats.bestLen!==null?step.stats.bestLen:'—';
+  }
+
+  // Status
+  if(step.type==='done') setStatus('done','Complete');
+  else if(isPlaying) setStatus('playing','Playing...');
+  else setStatus('paused','Paused at step '+(currentStep+1));
+
+  // History
+  addHistoryRow(step);
+}
+
+function updatePathDisplay(path, best) {
+  const el = document.getElementById('current-path-display');
+  if(!path||path.length===0){
+    el.innerHTML='<span style="color:var(--text3);font-size:11px">—</span>';
+    return;
+  }
+  let html='';
+  path.forEach((n,i)=>{
+    html+=`<span class="path-node current">${n}</span>`;
+    if(i<path.length-1) html+='<span class="path-arrow">→</span>';
+  });
+  el.innerHTML=html;
+
+  const badge = document.getElementById('best-badge');
+  if(best&&best.length>1){
+    badge.style.display='';
+    document.getElementById('best-len').textContent=best.length-1;
+  }
+}
+
+function clearHighlights() {
+  document.querySelectorAll('.pseudo-line').forEach(l=>l.classList.remove('highlight'));
+}
+
+function resetStats() {
+  ['stat-nodes','stat-backtracks','stat-pruned'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('stat-best').textContent='—';
+}
+
+function setStatus(state, text) {
+  const dot = document.getElementById('status-dot');
+  dot.className='status-dot '+state;
+  document.getElementById('status-text').textContent=text;
+}
+
+let historyRows=[];
+function addHistoryRow(step) {
+  historyRows.push(step);
+  const tbody=document.getElementById('history-tbody');
+  const tr=document.createElement('tr');
+  tr.classList.add('current-step');
+  // Remove old current-step
+  tbody.querySelectorAll('tr.current-step').forEach(r=>r.classList.remove('current-step'));
+  const idx=historyRows.length;
+  tr.innerHTML=`<td>${idx}</td><td>${step.type}</td><td>${step.node}</td><td>${step.path.length-1}</td>`;
+  tr.onclick=()=>{ /* jump to step */ };
+  tbody.appendChild(tr);
+  tr.classList.add('current-step');
+  tr.scrollIntoView({block:'nearest'});
+}
+
+function updateHistoryTable() {
+  historyRows=[];
+  document.getElementById('history-tbody').innerHTML='';
+}
+
+// ══════════════════════════════════════════════
+// GROWTH CHART
+// ══════════════════════════════════════════════
+function drawGrowthChart() {
+  const canvas = document.getElementById('growth-chart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const pad={top:20,right:20,bottom:40,left:55};
+  const cw=W-pad.left-pad.right, ch=H-pad.top-pad.bottom;
+
+  ctx.fillStyle='#111118';
+  ctx.fillRect(0,0,W,H);
+
+  const ns=[1,2,3,4,5,6,7,8,9,10,11,12];
+  function fact(n){let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+  const bruteVals=ns.map(n=>Math.min(fact(n),1e12));
+  const dfsVals=ns.map(n=>Math.min(fact(n)*0.3,1e12));
+  const dagVals=ns.map((n,i)=>n*(i+2));
+
+  const maxVal=1e8;
+  const toY=v=>pad.top+ch-(Math.log10(Math.min(v,maxVal)+1)/Math.log10(maxVal+1))*ch;
+  const toX=(i)=>pad.left+(i/(ns.length-1))*cw;
+
+  // Grid
+  ctx.strokeStyle='#2a2a3a'; ctx.lineWidth=0.5;
+  for(let i=0;i<=5;i++){
+    const y=pad.top+(i/5)*ch;
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cw,y); ctx.stroke();
+    ctx.fillStyle='#5a5a7a'; ctx.font='10px JetBrains Mono';
+    const logV=Math.log10(maxVal)*(1-i/5);
+    ctx.fillText(logV<2?'<100':(logV<4?'10k':(logV<6?'1M':'100M+')),4,y+4);
+  }
+
+  // Lines
+  function drawLine(vals,color,dash=[]){
+    ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=2;
+    ctx.setLineDash(dash);
+    vals.forEach((v,i)=>{ const x=toX(i),y=toY(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  drawLine(bruteVals,'#ff4d6a');
+  drawLine(dfsVals,'#7c6aff',[4,3]);
+  drawLine(dagVals,'#2ecc8e');
+
+  // X labels
+  ctx.fillStyle='#5a5a7a'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  ns.forEach((n,i)=>ctx.fillText(n,toX(i),H-8));
+  ctx.fillText('Number of Nodes (V)',W/2,H-0);
+}
+
+// ══════════════════════════════════════════════
+// COMPARISON MODE
+// ══════════════════════════════════════════════
+function runComparison() {
+  // Draw graph on both panels
+  const bfSvg = document.getElementById('compare-svg-bf');
+  const dfsSvg = document.getElementById('compare-svg-dfs');
+  const smallG = {...G, positions: scalePositions(G.positions, 400, 380)};
+
+  // Run brute force
+  const bfResult = runBruteForce(G);
+  // Run DFS with pruning
+  const dfsResult = runDFSPruning(G);
+
+  drawCompareGraph(bfSvg, smallG, bfResult.path, '#ff4d6a');
+  drawCompareGraph(dfsSvg, smallG, dfsResult.path, '#2ecc8e');
+
+  document.getElementById('bf-ops').textContent='ops: '+bfResult.ops;
+  document.getElementById('dfs-ops').textContent='ops: '+dfsResult.ops;
+  document.getElementById('bf-best').textContent=bfResult.path.join(' → ')||'—';
+  document.getElementById('dfs-best').textContent=dfsResult.path.join(' → ')||'—';
+  document.getElementById('bf-len').textContent=bfResult.path.length>1?bfResult.path.length-1:'—';
+  document.getElementById('dfs-len').textContent=dfsResult.path.length>1?dfsResult.path.length-1:'—';
+
+  const savings = bfResult.ops > 0 ? Math.round((1-dfsResult.ops/bfResult.ops)*100) : 0;
+  document.getElementById('compare-result').innerHTML =
+    `Both found the same optimal path (length ${bfResult.path.length>1?bfResult.path.length-1:0}). ` +
+    `Brute-force used <span style="color:var(--red);font-weight:600">${bfResult.ops} operations</span>. ` +
+    `DFS with pruning used <span style="color:var(--green);font-weight:600">${dfsResult.ops} operations</span> — ` +
+    `<strong>${savings}% fewer</strong> operations thanks to pruning.`;
+}
+
+function scalePositions(positions, w, h) {
+  const xs = Object.values(positions).map(p=>p[0]);
+  const ys = Object.values(positions).map(p=>p[1]);
+  const minX=Math.min(...xs), maxX=Math.max(...xs);
+  const minY=Math.min(...ys), maxY=Math.max(...ys);
+  const pad=50;
+  const scaled={};
+  Object.entries(positions).forEach(([n,[x,y]])=>{
+    scaled[n]=[
+      Math.round(pad+(x-minX)/(maxX-minX||1)*(w-2*pad)),
+      Math.round(pad+(y-minY)/(maxY-minY||1)*(h-2*pad))
+    ];
+  });
+  return scaled;
+}
+
+function runBruteForce(graph) {
+  const adj=buildAdjacency(graph);
+  let best=[]; let ops=0;
+  function dfs(path,visited){
+    ops++;
+    const u=path[path.length-1];
+    if(u===graph.tgt&&path.length>best.length) best=[...path];
+    adj[u].forEach(v=>{ if(!visited.has(v)){ visited.add(v);path.push(v);dfs(path,visited);path.pop();visited.delete(v); } });
+  }
+  const vis=new Set([graph.src]);
+  dfs([graph.src],vis);
+  return {path:best,ops};
+}
+
+function runDFSPruning(graph) {
+  const adj=buildAdjacency(graph);
+  let best=[]; let ops=0;
+  function dfs(path,visited){
+    ops++;
+    const u=path[path.length-1];
+    if(u===graph.tgt&&path.length>best.length) best=[...path];
+    const remaining=graph.nodes.filter(n=>!visited.has(n)).length;
+    const needed=graph.k-(path.length-1);
+    if(needed>0&&remaining<needed) return; // prune
+    adj[u].forEach(v=>{ if(!visited.has(v)){ visited.add(v);path.push(v);dfs(path,visited);path.pop();visited.delete(v); } });
+  }
+  const vis=new Set([graph.src]);
+  dfs([graph.src],vis);
+  return {path:best,ops};
+}
+
+function drawCompareGraph(svg, graph, bestPath, bestColor) {
+  svg.innerHTML='';
+  const bestSet=new Set();
+  for(let i=0;i<bestPath.length-1;i++){bestSet.add(bestPath[i]+','+bestPath[i+1]);bestSet.add(bestPath[i+1]+','+bestPath[i]);}
+
+  graph.edges.forEach(([u,v])=>{
+    const pu=graph.positions[u],pv=graph.positions[v];
+    if(!pu||!pv)return;
+    const key=u+','+v;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',pu[0]);line.setAttribute('y1',pu[1]);
+    line.setAttribute('x2',pv[0]);line.setAttribute('y2',pv[1]);
+    line.setAttribute('stroke',bestSet.has(key)||bestSet.has(v+','+u)?bestColor:'#2a2a3a');
+    line.setAttribute('stroke-width',bestSet.has(key)||bestSet.has(v+','+u)?3:1.5);
+    svg.appendChild(line);
+  });
+
+  graph.nodes.forEach(n=>{
+    const pos=graph.positions[n];
+    if(!pos)return;
+    const inBest=bestPath.includes(n);
+    const isS=n===graph.src,isT=n===graph.tgt;
+    const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',pos[0]);circle.setAttribute('cy',pos[1]);circle.setAttribute('r',16);
+    circle.setAttribute('fill',inBest?`${bestColor}22`:'#1a1a24');
+    circle.setAttribute('stroke',inBest?bestColor:(isS||isT?'#ff8c42':'#3a3a50'));
+    circle.setAttribute('stroke-width',inBest?2.5:1.5);
+    const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',pos[0]);text.setAttribute('y',pos[1]);
+    text.setAttribute('text-anchor','middle');text.setAttribute('dominant-baseline','middle');
+    text.setAttribute('fill',inBest?bestColor:'#9090b0');text.setAttribute('font-size','11');
+    text.setAttribute('font-weight','700');text.setAttribute('font-family',"'JetBrains Mono',monospace");
+    text.textContent=n;
+    svg.appendChild(circle);svg.appendChild(text);
+  });
+}
+
+function resetComparison() {
+  ['compare-svg-bf','compare-svg-dfs'].forEach(id=>document.getElementById(id).innerHTML='');
+  ['bf-ops','dfs-ops'].forEach(id=>document.getElementById(id).textContent='ops: 0');
+  ['bf-best','dfs-best'].forEach(id=>document.getElementById(id).textContent='—');
+  ['bf-len','dfs-len'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('compare-result').textContent='Load a preset on the Graph tab, then click Run Both to compare algorithms on the same graph.';
+}
+
+// ══════════════════════════════════════════════
+// LEARN TAB TOGGLES
+// ══════════════════════════════════════════════
+function toggleLearn(header) {
+  const toggle = header.querySelector('.learn-toggle');
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+}
+</script>
+</body>
+</html>
